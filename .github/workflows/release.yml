@@ -6,17 +6,24 @@ on:
       - 'v*'
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - solr: solr9
+            java: '17'
+          - solr: solr10
+            java: '21'
+    name: build-${{ matrix.solr }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: ${{ matrix.java }}
           cache: maven
 
       - name: Set version from tag
@@ -24,10 +31,38 @@ jobs:
           VERSION=${GITHUB_REF_NAME#v}
           mvn versions:set -DnewVersion=$VERSION -DgenerateBackupPoms=false -q
 
-      - run: mvn clean package -DskipTests -q
+      - run: mvn -B clean package -P${{ matrix.solr }} -DskipTests -q
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jar-${{ matrix.solr }}
+          path: target/solr-semantic-mlt-*-${{ matrix.solr }}.jar
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: jar-*
+          merge-multiple: true
+          path: release-assets
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
-          files: target/solr-semantic-mlt-*.jar
+          files: release-assets/*.jar
+          body: |
+            ## Compatibility
+
+            | File | Apache Solr line | Java |
+            |---|---|---|
+            | `solr-semantic-mlt-*-solr9.jar` | 9.10.1 | 17 |
+            | `solr-semantic-mlt-*-solr10.jar` | 10.0.0 | 21 |
+
+            Drop the JAR matching your Solr version into `/opt/solr/plugins/`
+            (or the directory referenced by your `solrconfig.xml` `<lib>` entry,
+            or pointed to by `-Dsolr.sharedLib` for Solr 10).
