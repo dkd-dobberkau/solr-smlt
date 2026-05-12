@@ -3,7 +3,7 @@
   solrconfig.xml for SMLT Demo Collection
 -->
 <config>
-  <luceneMatchVersion>9.12</luceneMatchVersion>
+  <luceneMatchVersion>${lucene.match.version:9.12}</luceneMatchVersion>
 
   <!-- Load the Semantic MLT plugin -->
   <lib dir="/opt/solr/plugins" regex="solr-semantic-mlt-.*\.jar" />
