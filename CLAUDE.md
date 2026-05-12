@@ -4,24 +4,29 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Semantic More Like This (SMLT) is an Apache Solr 9.10.1 search component plugin that implements hybrid semantic search. It combines dense vector similarity (KNN/HNSW) with traditional More Like This (MLT) lexical matching to find semantically related documents.
+Semantic More Like This (SMLT) is an Apache Solr 9.10.1 and 10.0.0 search component plugin (one source repo, two Maven profiles producing classifier JARs) that implements hybrid semantic search. It combines dense vector similarity (KNN/HNSW) with traditional More Like This (MLT) lexical matching to find semantically related documents.
 
-The plugin is implemented as a Java Solr `SearchComponent` (`org.apache.solr.handler.component.SemanticMoreLikeThisComponent`). The built artifact is `solr-semantic-mlt-1.0.0-SNAPSHOT.jar`.
+The plugin is implemented as a Java Solr `SearchComponent` (`org.apache.solr.handler.component.SemanticMoreLikeThisComponent`). The built artifacts are `solr-semantic-mlt-1.0.0-SNAPSHOT-solr9.jar` (Solr 9) and `solr-semantic-mlt-1.0.0-SNAPSHOT-solr10.jar` (Solr 10).
 
 ## Build & Run
 
+The build ships two classifier JARs; choose the profile matching your Solr version.
+
 ```bash
-# Build plugin + start Solr + load sample data (all-in-one)
+# Solr 10 demo (default)
 docker compose up --build
 
-# Tear down (removes volumes)
-docker compose down -v
-```
+# Solr 9 demo
+docker compose -f docker-compose.solr9.yml up --build
 
-The docker-compose orchestrates three services sequentially:
-1. **builder** – Maven 3.9 / JDK 17 compiles the plugin JAR
-2. **solr** – Solr 9.10.1 starts with the plugin mounted, creates `smlt_demo` collection
-3. **dataloader** – Loads 12 sample documents with pre-computed 8-dim vectors
+# Local Maven builds (requires Java 17 active for solr9, Java 21 for solr10)
+mvn clean package              # solr9 profile is default
+mvn clean package -Psolr10     # solr10 profile
+
+# Tear down (matches the compose file you used)
+docker compose down -v
+docker compose -f docker-compose.solr9.yml down -v
+```
 
 Solr UI: http://localhost:8983
 
@@ -70,9 +75,11 @@ Production deployments should use 384/768/1024/1536 dimensions matching the embe
 
 | File | Purpose |
 |---|---|
-| `pom.xml` | Maven build configuration (Solr 9.10.1, Java 17) |
-| `src/main/java/.../SemanticMoreLikeThisComponent.java` | Plugin source code |
-| `docker-compose.yml` | Build + deployment orchestration |
+| `pom.xml` | Maven build configuration with `solr9`/`solr10` profiles |
+| `src/main/java-solr9/.../SemanticMoreLikeThisComponent.java` | Plugin source for Solr 9 |
+| `src/main/java-solr10/.../SemanticMoreLikeThisComponent.java` | Plugin source for Solr 10 |
+| `docker-compose.yml` | Solr 10 demo orchestration (default) |
+| `docker-compose.solr9.yml` | Solr 9 demo orchestration |
 | `docker/solr/configsets/smlt_demo/conf/solrconfig.xml` | Solr config with SMLT component registration |
 | `docker/solr/configsets/smlt_demo/conf/managed-schema` | Field types and fields (vector + text) |
 | `docker/sample-data/documents.json` | 12 sample documents across 4 categories |

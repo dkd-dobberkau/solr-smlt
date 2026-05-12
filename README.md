@@ -1,6 +1,6 @@
 # Semantic More Like This (SMLT) for Apache Solr
 
-A hybrid search component plugin for Apache Solr 9.10.1 that combines dense vector similarity (KNN/HNSW) with traditional More Like This (MLT) lexical matching to find semantically related documents.
+A hybrid search component plugin for Apache Solr 9.10.1 and 10.0.0 (single source, two build profiles) that combines dense vector similarity (KNN/HNSW) with traditional More Like This (MLT) lexical matching to find semantically related documents.
 
 ## Features
 
@@ -12,21 +12,49 @@ A hybrid search component plugin for Apache Solr 9.10.1 that combines dense vect
 
 ## Quick Start
 
-```bash
-# Build plugin + start Solr + load sample data
-docker compose up --build
+### Solr 10 demo (default)
 
+```bash
+docker compose up --build
+# Solr UI: http://localhost:8983
+# Tear down: docker compose down -v
+```
+
+### Solr 9 demo
+
+```bash
+docker compose -f docker-compose.solr9.yml up --build
+# Tear down: docker compose -f docker-compose.solr9.yml down -v
+```
+
+Both demos load the same 12 sample documents and expose Solr on port `8983`.
+Only run one at a time (they share the port).
+
+```bash
 # Run smoke tests (all 12 should pass)
 ./test-smlt.sh
 
 # Try it out
 curl "http://localhost:8983/solr/smlt_demo/smlt?smlt.id=doc1&smlt.count=5"
-
-# Tear down
-docker compose down -v
 ```
 
-Solr UI: http://localhost:8983
+## Choosing your Solr version
+
+The build produces a classifier JAR per Solr line:
+
+| Solr line | Java | Maven invocation | Output |
+|---|---|---|---|
+| 9.10.1 | 17 | `mvn package` (default) or `mvn package -Psolr9` | `target/solr-semantic-mlt-*-solr9.jar` |
+| 10.0.0 | 21 | `mvn package -Psolr10` | `target/solr-semantic-mlt-*-solr10.jar` |
+
+Drop the matching JAR into your Solr's plugin directory. For Solr 9 this is
+typically the path referenced by `<lib>` in `solrconfig.xml`; for Solr 10
+it's the directory pointed to by `-Dsolr.sharedLib` (e.g.
+`-Dsolr.sharedLib=/opt/solr/plugins`).
+
+When switching demos locally, run `docker compose down -v` (or
+`-f docker-compose.solr9.yml down -v`) first so the next builder
+produces a clean `target/` containing only the matching JAR.
 
 ## API
 
