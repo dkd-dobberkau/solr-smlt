@@ -5,7 +5,8 @@
 <config>
   <luceneMatchVersion>${lucene.match.version:9.12}</luceneMatchVersion>
 
-  <!-- Load the Semantic MLT plugin -->
+  <!-- Load the Semantic MLT plugin (Solr 9 only; Solr 10 ignores <lib/> and
+       uses -Dsolr.sharedLib=/opt/solr/plugins instead, set in docker-compose.yml). -->
   <lib dir="/opt/solr/plugins" regex="solr-semantic-mlt-.*\.jar" />
 
   <!-- Schema factory -->

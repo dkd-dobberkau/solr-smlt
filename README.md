@@ -116,9 +116,11 @@ The demo uses 8-dimensional vectors. Production deployments should use 384/768/1
 
 ```
 solr-smlt/
-├── pom.xml                                          # Maven build (Solr 9.10.1, Java 17)
-├── src/main/java/.../SemanticMoreLikeThisComponent.java
-├── docker-compose.yml                               # Build + deploy orchestration
+├── pom.xml                                          # Maven build (solr9 + solr10 profiles)
+├── src/main/java-solr9/.../SemanticMoreLikeThisComponent.java
+├── src/main/java-solr10/.../SemanticMoreLikeThisComponent.java
+├── docker-compose.yml                               # Solr 10 demo (default)
+├── docker-compose.solr9.yml                         # Solr 9 demo
 ├── docker/
 │   ├── solr/configsets/smlt_demo/conf/              # Demo configset (8-dim vectors)
 │   │   ├── solrconfig.xml
