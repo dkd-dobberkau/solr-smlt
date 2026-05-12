@@ -26,7 +26,7 @@ services:
     command: >
       mvn clean package -DskipTests -q
     healthcheck:
-      test: ["CMD", "test", "-f", "/build/target/solr-semantic-mlt-1.0.0-SNAPSHOT.jar"]
+      test: ["CMD", "test", "-f", "/build/target/solr-semantic-mlt-1.0.0-SNAPSHOT-solr9.jar"]
       interval: 5s
       retries: 30
 
