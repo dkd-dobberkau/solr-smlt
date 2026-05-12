@@ -89,25 +89,27 @@
         <solr.classifier>solr10</solr.classifier>
         <solr.source.dir>src/main/java-solr10</solr.source.dir>
       </properties>
-      <!-- Explicit Lucene/Solr deps because solr-core:10.0.0 POM has missing
-           jackson version properties that prevent transitive resolution. -->
+      <!-- Workaround: solr-core:10.0.0 POM declares jackson dependencies without
+           versions, so Maven skips transitive resolution. Declare what we need
+           explicitly. Remove this block once the upstream POM is fixed (verify
+           with: mvn dependency:resolve against solr-core alone). -->
       <dependencies>
         <dependency>
           <groupId>org.apache.lucene</groupId>
           <artifactId>lucene-core</artifactId>
-          <version>10.0.0</version>
+          <version>${solr.version}</version>
           <scope>provided</scope>
         </dependency>
         <dependency>
           <groupId>org.apache.lucene</groupId>
           <artifactId>lucene-queries</artifactId>
-          <version>10.0.0</version>
+          <version>${solr.version}</version>
           <scope>provided</scope>
         </dependency>
         <dependency>
           <groupId>org.apache.solr</groupId>
           <artifactId>solr-solrj</artifactId>
-          <version>10.0.0</version>
+          <version>${solr.version}</version>
           <scope>provided</scope>
         </dependency>
       </dependencies>
