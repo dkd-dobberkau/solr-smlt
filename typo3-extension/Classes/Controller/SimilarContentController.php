@@ -24,7 +24,6 @@ class SimilarContentController extends ActionController
         $routing = $this->request->getAttribute('routing');
 
         $pageUid = (int)$routing->getPageId();
-        $siteRootPageId = $site->getRootPageId();
         $languageId = $language->getLanguageId();
 
         $documentId = Util::getPageDocumentId($pageUid, 0, $languageId);
@@ -36,7 +35,7 @@ class SimilarContentController extends ActionController
 
         $result = $this->smltService->findSimilar(
             $documentId,
-            $siteRootPageId,
+            $site,
             $languageId,
             $count,
             $mode,

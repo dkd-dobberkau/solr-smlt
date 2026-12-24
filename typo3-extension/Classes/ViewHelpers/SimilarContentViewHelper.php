@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Dkd\SolrSemanticMlt\ViewHelpers;
 
 use Dkd\SolrSemanticMlt\Service\SmltService;
+use TYPO3\CMS\Core\Exception\SiteNotFoundException;
+use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractTagBasedViewHelper;
 
 /**
@@ -25,6 +27,7 @@ class SimilarContentViewHelper extends AbstractTagBasedViewHelper
 
     public function __construct(
         private readonly SmltService $smltService,
+        private readonly SiteFinder $siteFinder,
     ) {
         parent::__construct();
     }
@@ -45,9 +48,16 @@ class SimilarContentViewHelper extends AbstractTagBasedViewHelper
 
     public function render(): string
     {
+        try {
+            // the site decides which documents may be shown (siteHash filter)
+            $site = $this->siteFinder->getSiteByRootPageId((int)$this->arguments['siteRootPageId']);
+        } catch (SiteNotFoundException) {
+            return '';
+        }
+
         $result = $this->smltService->findSimilar(
             (string)$this->arguments['documentId'],
-            (int)$this->arguments['siteRootPageId'],
+            $site,
             (int)$this->arguments['languageId'],
             (int)$this->arguments['count'],
             (string)$this->arguments['mode'],
