@@ -74,7 +74,12 @@ produces a clean `target/` containing only the matching JAR.
 | `smlt.mode` | `hybrid`, `vector_only`, `mlt_only` | `hybrid` |
 | `smlt.vectorWeight` | Vector score weight (0.0–1.0) | `0.7` |
 | `smlt.mltWeight` | MLT score weight (0.0–1.0) | `0.3` |
+| `smlt.fl` | Comma separated fields to return per document (`id` is always returned) | `defaultReturnFields` of the component, else `id,title,url` |
+| `fq` | Filter queries, post filters such as `{!typo3access}` included. Only documents that match all of them are returned; if the source document does not match, the result is empty | *(none)* |
 | `debugQuery` | Show `scoreBreakdown` per document | `false` |
+
+The component returns no full text unless `smlt.fl` asks for it. The demo
+configuration sets `defaultReturnFields` to `id,title,category`.
 
 ### Example Response
 

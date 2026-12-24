@@ -3,8 +3,10 @@ package org.apache.solr.handler.component;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.apache.lucene.document.Document;
 import org.apache.lucene.index.FloatVectorValues;
@@ -45,6 +47,8 @@ public class SemanticMoreLikeThisComponent extends SearchComponent {
   private int defaultCount = 10;
   private float defaultVectorWeight = 0.7f;
   private float defaultMltWeight = 0.3f;
+  // no full text by default: callers ask for the fields they show with smlt.fl
+  private String defaultReturnFields = "id,title,url";
 
   private record ScoredDoc(int docId, float score, float vectorScore, float mltScore) {}
 
@@ -59,6 +63,7 @@ public class SemanticMoreLikeThisComponent extends SearchComponent {
     if ((v = args.get("defaultCount")) != null) defaultCount = Integer.parseInt(v.toString());
     if ((v = args.get("defaultVectorWeight")) != null) defaultVectorWeight = Float.parseFloat(v.toString());
     if ((v = args.get("defaultMltWeight")) != null) defaultMltWeight = Float.parseFloat(v.toString());
+    if ((v = args.get("defaultReturnFields")) != null) defaultReturnFields = v.toString();
   }
 
   @Override
@@ -84,6 +89,7 @@ public class SemanticMoreLikeThisComponent extends SearchComponent {
     float vectorWeight = params.getFloat("smlt.vectorWeight", defaultVectorWeight);
     float mltWeight = params.getFloat("smlt.mltWeight", defaultMltWeight);
     boolean debug = params.getBool("debugQuery", false);
+    Set<String> returnFields = parseReturnFields(params.get("smlt.fl", defaultReturnFields));
 
     String vectorField = defaultVectorField;
     String[] mltFields = defaultMltFields.split(",");
@@ -135,7 +141,7 @@ public class SemanticMoreLikeThisComponent extends SearchComponent {
       results = results.subList(0, count);
     }
 
-    SimpleOrderedMap<Object> response = buildResponse(searcher, results, docId, mode, count, debug);
+    SimpleOrderedMap<Object> response = buildResponse(searcher, results, docId, mode, count, debug, returnFields);
     rb.rsp.add("semanticMoreLikeThis", response);
   }
 
@@ -298,7 +304,7 @@ public class SemanticMoreLikeThisComponent extends SearchComponent {
 
   private SimpleOrderedMap<Object> buildResponse(
       SolrIndexSearcher searcher, List<ScoredDoc> results,
-      String sourceId, String mode, int count, boolean debug
+      String sourceId, String mode, int count, boolean debug, Set<String> returnFields
   ) throws IOException {
     SimpleOrderedMap<Object> response = new SimpleOrderedMap<>();
     response.add("sourceId", sourceId);
@@ -307,22 +313,26 @@ public class SemanticMoreLikeThisComponent extends SearchComponent {
 
     List<SimpleOrderedMap<Object>> docs = new ArrayList<>();
     for (ScoredDoc sd : results) {
-      docs.add(buildDocEntry(searcher, sd, debug));
+      docs.add(buildDocEntry(searcher, sd, debug, returnFields));
     }
     response.add("docs", docs);
     return response;
   }
 
   private SimpleOrderedMap<Object> buildDocEntry(
-      SolrIndexSearcher searcher, ScoredDoc sd, boolean debug
+      SolrIndexSearcher searcher, ScoredDoc sd, boolean debug, Set<String> returnFields
   ) throws IOException {
-    Document doc = searcher.storedFields().document(sd.docId, java.util.Set.of("id", "title", "content", "category"));
+    Document doc = searcher.storedFields().document(sd.docId, returnFields);
 
     SimpleOrderedMap<Object> entry = new SimpleOrderedMap<>();
-    entry.add("id", doc.get("id"));
-    entry.add("title", doc.get("title"));
-    entry.add("content", doc.get("content"));
-    entry.add("category", doc.get("category"));
+    for (String field : returnFields) {
+      String[] values = doc.getValues(field);
+      if (values.length == 1) {
+        entry.add(field, values[0]);
+      } else if (values.length > 1) {
+        entry.add(field, List.of(values));
+      }
+    }
     entry.add("score", sd.score);
 
     if (debug) {
@@ -334,6 +344,21 @@ public class SemanticMoreLikeThisComponent extends SearchComponent {
     }
 
     return entry;
+  }
+
+  /**
+   * Comma separated field names to return for each document; the id is always returned.
+   */
+  private Set<String> parseReturnFields(String fieldList) {
+    Set<String> fields = new LinkedHashSet<>();
+    fields.add("id");
+    for (String field : fieldList.split(",")) {
+      String trimmed = field.trim();
+      if (!trimmed.isEmpty()) {
+        fields.add(trimmed);
+      }
+    }
+    return fields;
   }
 
   private void addEmptyResponse(ResponseBuilder rb, String docId, String mode) {

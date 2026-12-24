@@ -31,6 +31,8 @@
     <int name="defaultCount">10</int>
     <float name="defaultMltWeight">0.3</float>
     <float name="defaultVectorWeight">0.7</float>
+    <!-- the demo documents have no url; the smoke tests check the category -->
+    <str name="defaultReturnFields">id,title,category</str>
   </searchComponent>
 
   <!-- ── Standard /select handler with SMLT ───────────────────────── -->

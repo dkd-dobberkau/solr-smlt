@@ -138,6 +138,16 @@ run_test "Source document outside the filter returns empty" \
   '"numFound":0'
 
 echo ""
+echo "9. Returned Fields"
+run_test_without "Default fields return no full text" \
+  "$SOLR/smlt?smlt.id=doc1&smlt.count=3" \
+  '"title"' '"content"'
+
+run_test "smlt.fl returns the requested fields" \
+  "$SOLR/smlt?smlt.id=doc1&smlt.count=3&smlt.fl=id,content" \
+  '"content"'
+
+echo ""
 echo "══════════════════════════════════════════════════════════════"
 echo "  Results: $PASS passed, $FAIL failed"
 echo "══════════════════════════════════════════════════════════════"

@@ -52,6 +52,8 @@ class SmltService
                 'smlt.mode' => $mode,
                 'smlt.vectorWeight' => $vectorWeight,
                 'smlt.mltWeight' => $mltWeight,
+                // only the fields the template shows, no full text
+                'smlt.fl' => 'id,title,url',
                 'q' => '*:*',
                 'rows' => 0,
                 'wt' => 'json',
