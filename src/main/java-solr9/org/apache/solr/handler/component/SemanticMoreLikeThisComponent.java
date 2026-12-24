@@ -21,11 +21,16 @@ import org.apache.lucene.search.Query;
 import org.apache.lucene.search.ScoreDoc;
 import org.apache.lucene.search.TermQuery;
 import org.apache.lucene.search.TopDocs;
+import org.apache.solr.common.SolrException;
+import org.apache.solr.common.params.CommonParams;
 import org.apache.solr.common.params.SolrParams;
 import org.apache.solr.common.util.NamedList;
 import org.apache.solr.common.util.SimpleOrderedMap;
 import org.apache.solr.schema.IndexSchema;
+import org.apache.solr.search.DocSet;
+import org.apache.solr.search.QParser;
 import org.apache.solr.search.SolrIndexSearcher;
+import org.apache.solr.search.SyntaxError;
 
 /**
  * Semantic More Like This (SMLT) search component.
@@ -87,8 +92,14 @@ public class SemanticMoreLikeThisComponent extends SearchComponent {
     IndexReader reader = searcher.getIndexReader();
     IndexSchema schema = rb.req.getSchema();
 
+    // The filters of the request (fq), post filters such as {!typo3access} included,
+    // decide which documents may be returned. Without them, similar documents could
+    // come from other sites or be documents the user may not access.
+    DocSet allowedDocs = getAllowedDocs(rb, searcher);
+    Query allowedDocsFilter = allowedDocs == null ? null : allowedDocs.makeQuery();
+
     int luceneDocId = findSourceDoc(searcher, docId);
-    if (luceneDocId == -1) {
+    if (luceneDocId == -1 || (allowedDocs != null && !allowedDocs.exists(luceneDocId))) {
       addEmptyResponse(rb, docId, mode);
       return;
     }
@@ -99,13 +110,13 @@ public class SemanticMoreLikeThisComponent extends SearchComponent {
     if ("hybrid".equals(mode) || "vector_only".equals(mode)) {
       float[] sourceVector = readVector(reader, luceneDocId, vectorField);
       if (sourceVector != null) {
-        vectorScores = executeVectorSearch(searcher, vectorField, sourceVector, count + 1, luceneDocId);
+        vectorScores = executeVectorSearch(searcher, vectorField, sourceVector, count + 1, luceneDocId, allowedDocsFilter);
         normalizeScores(vectorScores);
       }
     }
 
     if ("hybrid".equals(mode) || "mlt_only".equals(mode)) {
-      mltScores = executeMltSearch(searcher, reader, schema, luceneDocId, mltFields, count + 1);
+      mltScores = executeMltSearch(searcher, reader, schema, luceneDocId, mltFields, count + 1, allowedDocsFilter);
       normalizeScores(mltScores);
     }
 
@@ -126,6 +137,34 @@ public class SemanticMoreLikeThisComponent extends SearchComponent {
 
     SimpleOrderedMap<Object> response = buildResponse(searcher, results, docId, mode, count, debug);
     rb.rsp.add("semanticMoreLikeThis", response);
+  }
+
+  /**
+   * Returns the documents that match all filters of the request, or null if the request has none.
+   */
+  private DocSet getAllowedDocs(ResponseBuilder rb, SolrIndexSearcher searcher) throws IOException {
+    List<Query> filters = rb.getFilters();
+    if (filters == null) {
+      // the query component did not parse the filters, e.g. it is not part of the handler
+      String[] filterQueries = rb.req.getParams().getParams(CommonParams.FQ);
+      if (filterQueries != null) {
+        filters = new ArrayList<>();
+        for (String filterQuery : filterQueries) {
+          if (filterQuery == null || filterQuery.isBlank()) {
+            continue;
+          }
+          try {
+            filters.add(QParser.getParser(filterQuery, rb.req).getQuery());
+          } catch (SyntaxError e) {
+            throw new SolrException(SolrException.ErrorCode.BAD_REQUEST, e);
+          }
+        }
+      }
+    }
+    if (filters == null || filters.isEmpty()) {
+      return null;
+    }
+    return searcher.getDocSet(filters);
   }
 
   private int findSourceDoc(SolrIndexSearcher searcher, String docId) throws IOException {
@@ -156,9 +195,12 @@ public class SemanticMoreLikeThisComponent extends SearchComponent {
   }
 
   private Map<Integer, Float> executeVectorSearch(
-      SolrIndexSearcher searcher, String vectorField, float[] vector, int k, int excludeDocId
+      SolrIndexSearcher searcher, String vectorField, float[] vector, int k, int excludeDocId, Query filter
   ) throws IOException {
-    KnnFloatVectorQuery knnQuery = new KnnFloatVectorQuery(vectorField, vector, k);
+    // as a pre-filter, so that the k nearest neighbours are searched among the allowed documents only
+    KnnFloatVectorQuery knnQuery = filter == null
+        ? new KnnFloatVectorQuery(vectorField, vector, k)
+        : new KnnFloatVectorQuery(vectorField, vector, k, filter);
     TopDocs topDocs = searcher.search(knnQuery, k);
 
     Map<Integer, Float> scores = new HashMap<>();
@@ -172,7 +214,7 @@ public class SemanticMoreLikeThisComponent extends SearchComponent {
 
   private Map<Integer, Float> executeMltSearch(
       SolrIndexSearcher searcher, IndexReader reader, IndexSchema schema,
-      int docId, String[] fieldNames, int maxResults
+      int docId, String[] fieldNames, int maxResults, Query filter
   ) throws IOException {
     MoreLikeThis mlt = new MoreLikeThis(reader);
     mlt.setMinTermFreq(1);
@@ -188,6 +230,9 @@ public class SemanticMoreLikeThisComponent extends SearchComponent {
     BooleanQuery.Builder filtered = new BooleanQuery.Builder();
     filtered.add(mltQuery, BooleanClause.Occur.MUST);
     filtered.add(new TermQuery(new Term("id", getStoredId(searcher, docId))), BooleanClause.Occur.MUST_NOT);
+    if (filter != null) {
+      filtered.add(filter, BooleanClause.Occur.FILTER);
+    }
     Query finalQuery = filtered.build();
 
     TopDocs topDocs = searcher.search(finalQuery, maxResults);

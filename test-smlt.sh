@@ -31,6 +31,26 @@ run_test() {
   fi
 }
 
+# The response must contain "$3" and must not contain "$4".
+run_test_without() {
+  local label="$1"
+  local url="$2"
+  local expect="$3"
+  local absent="$4"
+
+  printf "%-55s" "  $label"
+  response=$(curl -sf "$url" 2>&1) || { echo "FAIL (curl error)"; FAIL=$((FAIL+1)); return; }
+
+  if echo "$response" | grep -q "$expect" && ! echo "$response" | grep -q "$absent"; then
+    echo "OK"
+    PASS=$((PASS+1))
+  else
+    echo "FAIL (expected: $expect, without: $absent)"
+    echo "    Response: $(echo "$response" | head -c 200)"
+    FAIL=$((FAIL+1))
+  fi
+}
+
 # ── Tests ───────────────────────────────────────────────────────────────────
 
 echo ""
@@ -100,6 +120,22 @@ run_test "Non-existent document returns empty" \
 run_test "SMLT disabled by default on /select" \
   "$SOLR/select?q=*:*&rows=1&wt=json" \
   '"response"'
+
+echo ""
+echo "8. Request Filters (fq)"
+# fq=category:AI, URL-encoded
+run_test_without "Filter query limits similar documents" \
+  "$SOLR/smlt?smlt.id=doc1&smlt.count=11&fq=category%3AAI" \
+  '"category":"AI"' '"category":"Search"'
+
+# fq={!frange l=1 u=1 cache=false cost=200}if(termfreq(category,"AI"),1,0): a post filter, like {!typo3access}
+run_test_without "Post filter limits similar documents" \
+  "$SOLR/smlt?smlt.id=doc1&smlt.count=11&fq=%7B%21frange%20l%3D1%20u%3D1%20cache%3Dfalse%20cost%3D200%7Dif%28termfreq%28category%2C%22AI%22%29%2C1%2C0%29" \
+  '"category":"AI"' '"category":"CMS"'
+
+run_test "Source document outside the filter returns empty" \
+  "$SOLR/smlt?smlt.id=doc4&fq=category%3AAI" \
+  '"numFound":0'
 
 echo ""
 echo "══════════════════════════════════════════════════════════════"
