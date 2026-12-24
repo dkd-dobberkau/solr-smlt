@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Semantic More Like This (SMLT) is an Apache Solr 9.10.1 and 10.0.0 search component plugin (one source repo, two Maven profiles producing classifier JARs) that implements hybrid semantic search. It combines dense vector similarity (KNN/HNSW) with traditional More Like This (MLT) lexical matching to find semantically related documents.
+Semantic More Like This (SMLT) is an Apache Solr 9.10.1 and 10.1.0 search component plugin (one source repo, two Maven profiles producing classifier JARs) that implements hybrid semantic search. It combines dense vector similarity (KNN/HNSW) with traditional More Like This (MLT) lexical matching to find semantically related documents.
 
 The plugin is implemented as a Java Solr `SearchComponent` (`org.apache.solr.handler.component.SemanticMoreLikeThisComponent`). The built artifacts are `solr-semantic-mlt-1.0.0-SNAPSHOT-solr9.jar` (Solr 9) and `solr-semantic-mlt-1.0.0-SNAPSHOT-solr10.jar` (Solr 10).
 

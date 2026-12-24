@@ -1,5 +1,5 @@
 ###############################################################################
-# Semantic More Like This — Solr 10.0.0 Demo (default)
+# Semantic More Like This — Solr 10.1.0 Demo (default)
 #
 # For the Solr 9 demo, see docker-compose.solr9.yml.
 #
@@ -27,7 +27,7 @@ services:
       retries: 30
 
   solr:
-    image: solr:10.0.0
+    image: solr:10.1.0
     container_name: smlt-solr
     ports:
       - "8983:8983"
@@ -35,7 +35,7 @@ services:
       - ./target:/opt/solr/plugins:ro
       - ./docker/solr/configsets/smlt_demo:/opt/solr/server/solr/configsets/smlt_demo:ro
     environment:
-      - SOLR_OPTS=-Dsolr.sharedLib=/opt/solr/plugins -Dlucene.match.version=10.0.0
+      - SOLR_OPTS=-Dsolr.sharedLib=/opt/solr/plugins -Dlucene.match.version=10.4.0
     depends_on:
       builder:
         condition: service_completed_successfully

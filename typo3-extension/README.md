@@ -11,7 +11,7 @@ your Solr installation:
 | Apache Solr | Plugin JAR (from this repo's releases) |
 |---|---|
 | 9.10.1 | `solr-semantic-mlt-*-solr9.jar` |
-| 10.0.0 | `solr-semantic-mlt-*-solr10.jar` |
+| 10.1.0 | `solr-semantic-mlt-*-solr10.jar` |
 
 The TYPO3 extension itself requires no changes when switching Solr versions.
 

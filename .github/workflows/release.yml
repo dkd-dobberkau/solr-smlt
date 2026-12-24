@@ -61,7 +61,7 @@ jobs:
             | File | Apache Solr line | Java |
             |---|---|---|
             | `solr-semantic-mlt-*-solr9.jar` | 9.10.1 | 17 |
-            | `solr-semantic-mlt-*-solr10.jar` | 10.0.0 | 21 |
+            | `solr-semantic-mlt-*-solr10.jar` | 10.1.0 | 21 |
 
             Drop the JAR matching your Solr version into `/opt/solr/plugins/`
             (or the directory referenced by your `solrconfig.xml` `<lib>` entry,

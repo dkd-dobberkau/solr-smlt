@@ -1,6 +1,6 @@
 # Semantic More Like This (SMLT) for Apache Solr
 
-A hybrid search component plugin for Apache Solr 9.10.1 and 10.0.0 (single source, two build profiles) that combines dense vector similarity (KNN/HNSW) with traditional More Like This (MLT) lexical matching to find semantically related documents.
+A hybrid search component plugin for Apache Solr 9.10.1 and 10.1.0 (single source, two build profiles) that combines dense vector similarity (KNN/HNSW) with traditional More Like This (MLT) lexical matching to find semantically related documents.
 
 ## Features
 
@@ -45,7 +45,7 @@ The build produces a classifier JAR per Solr line:
 | Solr line | Java | Maven invocation | Output |
 |---|---|---|---|
 | 9.10.1 | 17 | `mvn package` (default) or `mvn package -Psolr9` | `target/solr-semantic-mlt-*-solr9.jar` |
-| 10.0.0 | 21 | `mvn package -Psolr10` | `target/solr-semantic-mlt-*-solr10.jar` |
+| 10.1.0 | 21 | `mvn package -Psolr10` | `target/solr-semantic-mlt-*-solr10.jar` |
 
 Drop the matching JAR into your Solr's plugin directory. For Solr 9 this is
 typically the path referenced by `<lib>` in `solrconfig.xml`; for Solr 10
